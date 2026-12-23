@@ -41,6 +41,7 @@ from gpustack.routes import (
     gpu_instance_templates,
     gpu_instances,
     inference_backend,
+    mcp_servers,
     model_files,
     model_instances,
     model_provider,
@@ -71,6 +72,7 @@ from gpustack.schemas.gpu_instance_ssh_public_keys import GPUInstanceSSHPublicKe
 from gpustack.schemas.gpu_instance_templates import GPUInstanceTemplate
 from gpustack.schemas.gpu_instances import GPUInstance, GPUInstanceSpec
 from gpustack.schemas.inference_backend import InferenceBackend
+from gpustack.schemas.mcp_servers import McpServer
 from gpustack.schemas.model_files import ModelFile
 from gpustack.schemas.model_provider import (
     ModelProvider,
@@ -83,7 +85,6 @@ from gpustack.schemas.principals import OrgRole, PrincipalType
 from gpustack.schemas.workers import Worker
 from gpustack.server.bus import Event, EventType
 from gpustack.server.db import get_session
-
 
 ORG_A_ID = 101
 ORG_B_ID = 202
@@ -243,6 +244,18 @@ def _make_model_route() -> ModelRoute:
     return ModelRoute(
         id=1,
         name=ORG_A_MARKER,
+        owner_principal_id=ORG_A_ID,
+        created_at=NOW,
+        updated_at=NOW,
+    )
+
+
+def _make_mcp_server() -> McpServer:
+    return McpServer(
+        id=1,
+        name=ORG_A_MARKER,
+        slug="org-a-server",
+        endpoint_url="https://mcp.example.com/mcp",
         owner_principal_id=ORG_A_ID,
         created_at=NOW,
         updated_at=NOW,
@@ -449,6 +462,18 @@ TENANT_RESOURCE_SPECS: Tuple[TenantResourceSpec, ...] = (
         route_module=model_routes,
         build_org_a_row=_make_model_route,
         update_payload={"name": "hijacked"},
+    ),
+    TenantResourceSpec(
+        table_name="mcp_servers",
+        prefix="/mcp-servers",
+        model=McpServer,
+        route_module=mcp_servers,
+        build_org_a_row=_make_mcp_server,
+        update_payload={
+            "name": "hijacked",
+            "endpoint_url": "https://mcp.example.com/mcp",
+        },
+        supports_watch=False,
     ),
     TenantResourceSpec(
         table_name="cache_services",
